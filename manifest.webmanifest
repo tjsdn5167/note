@@ -1,0 +1,16 @@
+{
+  "name": "노트앱",
+  "short_name": "노트앱",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f3fc",
+  "theme_color": "#f4f1ff",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
