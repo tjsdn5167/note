@@ -17,7 +17,7 @@ header{height:60px;display:flex;align-items:center;justify-content:space-between
 <div id="app">
 <header><div class="brand"><span class="logo">❧</span><span id="headTitle">노트앱</span></div><div><button class="iconbtn" aria-label="검색" onclick="searchItems()">⌕</button><button class="iconbtn" aria-label="메뉴" onclick="openSettings()">⋮</button></div></header>
 <main id="home" class="page"><h1>내 공간</h1><div class="grid" id="projectGrid"></div></main>
-<main id="boardView" class="hidden"><div class="toolbar"><button class="iconbtn" onclick="goBack()">‹</button><div class="crumb" id="crumb"></div><button class="primary" onclick="addNode()">＋ 노드</button></div><div class="canvas" id="canvas"><div class="map" id="map"></div><button class="fab" onclick="addNode()">＋</button><div class="zoom"><button onclick="zoom(1.15)">＋</button><button onclick="zoom(.87)">－</button><button onclick="resetView()">◎</button></div></div></main>
+<main id="boardView" class="hidden"><div class="toolbar"><button class="iconbtn" onclick="goBack()">‹</button><div class="crumb" id="crumb"></div></div><div class="canvas" id="canvas"><div class="map" id="map"></div><button class="fab" onclick="addNode()">＋</button><div class="zoom"><button onclick="zoom(1.15)">＋</button><button onclick="zoom(.87)">－</button><button onclick="resetView()">◎</button></div></div></main>
 <main id="docView" class="hidden"><div class="toolbar"><button class="iconbtn" onclick="returnToBoard()">‹</button><div class="crumb" id="docCrumb">문서</div><button class="primary" onclick="saveDocument()">저장</button></div><div class="docpage"><div class="docarea"><input id="docHeading" aria-label="문서 제목"><textarea id="docText" placeholder="내용" oninput="growDoc(this)"></textarea><div class="docpages"><button class="secondary" onclick="docPage(-1)">이전</button><span id="pageCount">1 / 1</span><button class="secondary" onclick="docPage(1)">다음</button><button class="secondary" onclick="addDocPage()">＋ 페이지</button></div></div></div></main>
 <div id="sheet" class="sheet hidden"><div class="handle"></div><div class="sheethead"><h2 id="sheetTitle"></h2><button class="iconbtn" onclick="closeSheet()">×</button></div><div class="small">간략한 설명</div><div class="desc" id="sheetDesc"></div><div class="actions"><button class="secondary" onclick="editNode()">✎ 편집</button><button class="secondary" onclick="openDocument()">▤ 문서 열기</button><button class="primary" onclick="openChildBoard()">⌘ 하위 맵 열기</button><button class="secondary" onclick="toggleLock()">🔒 이동 잠금/해제</button><button class="secondary" onclick="connectNode()">↗ 연결</button><button class="danger" onclick="removeNode()">삭제</button></div></div>
 <nav class="nav"><button class="active" onclick="goHome()"><span>⌂</span>홈</button><button onclick="showRecent()"><span>◷</span>최근 작업</button><button onclick="showFavorites()"><span>☆</span>즐겨찾기</button><button onclick="openSettings()"><span>⚙</span>설정</button></nav>
@@ -79,6 +79,27 @@ function showRecent(){toast('최근 작업은 다음 버전에서 추가')};func
 const cv=$('canvas');let pts=new Map(),gesture=null;cv.addEventListener('pointerdown',e=>{if(e.target.closest('.node')||e.target.closest('button'))return;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1)gesture={x:e.clientX,y:e.clientY,px:pan.x,py:pan.y,scale};else if(pts.size===2){let a=[...pts.values()];gesture={d:Math.hypot(a[1].x-a[0].x,a[1].y-a[0].y),px:pan.x,py:pan.y,scale}}});cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!gesture)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1){pan.x=gesture.px+e.clientX-gesture.x;pan.y=gesture.py+e.clientY-gesture.y}else if(pts.size===2){let a=[...pts.values()],d=Math.hypot(a[1].x-a[0].x,a[1].y-a[0].y);scale=Math.max(.35,Math.min(3,gesture.scale*d/gesture.d))}$('map').style.transform=`translate(${pan.x}px,${pan.y}px) scale(${scale})`});function pend(e){pts.delete(e.pointerId);gesture=null;if(pts.size===1){let p=[...pts.values()][0];gesture={x:p.x,y:p.y,px:pan.x,py:pan.y,scale}}}cv.addEventListener('pointerup',pend);cv.addEventListener('pointercancel',pend);
 
 renderHome();
-if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker'in navigator && location.protocol.startsWith('http')){
+  let refreshing=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(refreshing)return;
+    refreshing=true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+    reg.update().catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{
+      if(document.visibilityState==='visible')reg.update().catch(()=>{});
+    });
+    reg.addEventListener('updatefound',()=>{
+      const worker=reg.installing;
+      if(worker)worker.addEventListener('statechange',()=>{
+        if(worker.state==='installed' && navigator.serviceWorker.controller){
+          toast('새 버전 적용 중');
+        }
+      });
+    });
+  }).catch(()=>{});
+}
 </script>
 </body></html>
