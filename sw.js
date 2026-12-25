@@ -1,5 +1,5 @@
-// 노트앱 v11: 네트워크 우선 업데이트 + 오프라인 폴백
-const CACHE_NAME = 'noteapp-v11-shell';
+// 노트앱 v12: 네트워크 우선 업데이트 + 오프라인 폴백
+const CACHE_NAME = 'noteapp-v12-shell';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.png', './icon.svg'];
 
 self.addEventListener('install', event => {
