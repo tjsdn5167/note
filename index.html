@@ -79,27 +79,31 @@ function showRecent(){toast('최근 작업은 다음 버전에서 추가')};func
 const cv=$('canvas');let pts=new Map(),gesture=null;cv.addEventListener('pointerdown',e=>{if(e.target.closest('.node')||e.target.closest('button'))return;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1)gesture={x:e.clientX,y:e.clientY,px:pan.x,py:pan.y,scale};else if(pts.size===2){let a=[...pts.values()];gesture={d:Math.hypot(a[1].x-a[0].x,a[1].y-a[0].y),px:pan.x,py:pan.y,scale}}});cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!gesture)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1){pan.x=gesture.px+e.clientX-gesture.x;pan.y=gesture.py+e.clientY-gesture.y}else if(pts.size===2){let a=[...pts.values()],d=Math.hypot(a[1].x-a[0].x,a[1].y-a[0].y);scale=Math.max(.35,Math.min(3,gesture.scale*d/gesture.d))}$('map').style.transform=`translate(${pan.x}px,${pan.y}px) scale(${scale})`});function pend(e){pts.delete(e.pointerId);gesture=null;if(pts.size===1){let p=[...pts.values()][0];gesture={x:p.x,y:p.y,px:pan.x,py:pan.y,scale}}}cv.addEventListener('pointerup',pend);cv.addEventListener('pointercancel',pend);
 
 renderHome();
-if('serviceWorker'in navigator && location.protocol.startsWith('http')){
-  let refreshing=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(refreshing)return;
-    refreshing=true;
-    location.reload();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  // 기존 컨트롤러가 있는 상태에서 새 워커가 활성화되면 화면만 새로고침합니다.
+  // localStorage 등 노트 데이터는 건드리지 않습니다.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloadingForUpdate = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloadingForUpdate) return;
+    reloadingForUpdate = true;
+    window.location.reload();
   });
-  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
-    reg.update().catch(()=>{});
-    document.addEventListener('visibilitychange',()=>{
-      if(document.visibilityState==='visible')reg.update().catch(()=>{});
+
+  navigator.serviceWorker.register('./sw.js?v=5', { updateViaCache: 'none' }).then(reg => {
+    const checkForUpdate = () => reg.update().catch(() => {});
+    checkForUpdate();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkForUpdate();
     });
-    reg.addEventListener('updatefound',()=>{
-      const worker=reg.installing;
-      if(worker)worker.addEventListener('statechange',()=>{
-        if(worker.state==='installed' && navigator.serviceWorker.controller){
-          toast('새 버전 적용 중');
-        }
+    window.addEventListener('pageshow', checkForUpdate);
+    reg.addEventListener('updatefound', () => {
+      const installing = reg.installing;
+      if (installing) installing.addEventListener('statechange', () => {
+        // 새 워커는 sw.js의 install 단계에서 skipWaiting()으로 즉시 활성화됩니다.
       });
     });
-  }).catch(()=>{});
+  }).catch(() => {});
 }
 </script>
 </body></html>
