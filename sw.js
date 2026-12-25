@@ -1,5 +1,5 @@
-// 노트앱 v15: 네트워크 우선 업데이트 + 오프라인 폴백
-const CACHE_NAME = 'noteapp-v15-search-dialog';
+// 노트앱 v17: 네트워크 우선 업데이트 + 오프라인 폴백
+const CACHE_NAME = 'noteapp-v17-search-results';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.png', './icon.svg'];
 
 self.addEventListener('install', event => {

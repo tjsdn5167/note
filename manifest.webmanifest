@@ -1,4 +1,5 @@
 {
+  "version": "16",
   "name": "노트앱",
   "short_name": "노트앱",
   "start_url": "./",
